@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Glitch Dimension 🌌</title>
+<style>
+body{margin:0; overflow:hidden; font-family:sans-serif; background:black; cursor:none;}
+canvas{display:block;}
+.message{position:absolute; color:white; font-weight:bold; pointer-events:none; transition:0.1s;}
+.portal{position:absolute; width:30px; height:30px; border-radius:50%; background:#ff3f8e; pointer-events:auto; cursor:pointer;}
+</style>
+</head>
+<body>
+
+<audio id="glitchAudio" loop></audio>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/examples/js/controls/OrbitControls.js"></script>
+
+<script>
+// ========= THREE.JS SETUP =========
+let scene = new THREE.Scene();
+let camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 3000);
+camera.position.z = 80;
+
+let renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+let controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping=true;
+controls.dampingFactor=0.05;
+controls.enablePan=false;
+
+// ========= PARTICLES =========
+const particlesCount = 1500;
+let geometry = new THREE.BufferGeometry();
+let positions = new Float32Array(particlesCount*3);
+let colors = new Float32Array(particlesCount*3);
+let colorPalette = [0xff3f8e,0x04c2c9,0x2e55c1,0xffbf00,0x00ff6a,0xff0055,0x00ffff];
+
+function randomColor(){return new THREE.Color(colorPalette[Math.floor(Math.random()*colorPalette.length)])}
+
+for(let i=0;i<particlesCount;i++){
+    positions[i*3] = (Math.random()-0.5)*1500;
+    positions[i*3+1] = (Math.random()-0.5)*1500;
+    positions[i*3+2] = (Math.random()-0.5)*1500;
+    let c = randomColor();
+    colors[i*3] = c.r; colors[i*3+1]=c.g; colors[i*3+2]=c.b;
+}
+
+geometry.setAttribute('position', new THREE.BufferAttribute(positions,3));
+geometry.setAttribute('color', new THREE.BufferAttribute(colors,3));
+
+let material = new THREE.PointsMaterial({size:2, vertexColors:true});
+let particles = new THREE.Points(geometry, material);
+scene.add(particles);
+
+// ========= FLOATING MESSAGES =========
+let messages = ["Reality is glitching...","Are you awake?","Nothing is as it seems...","Do you dare click?"];
+function spawnMessage(){
+    const div = document.createElement('div');
+    div.className='message';
+    div.textContent = messages[Math.floor(Math.random()*messages.length)];
+    div.style.left=Math.random()*window.innerWidth+'px';
+    div.style.top=Math.random()*window.innerHeight+'px';
+    div.style.color='#'+Math.floor(Math.random()*16777215).toString(16);
+    div.style.fontSize=(12+Math.random()*25)+'px';
+    document.body.appendChild(div);
+    setTimeout(()=>div.remove(),3000);
+}
+setInterval(spawnMessage,600);
+
+// ========= AUDIO =========
+let audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+let audio = document.getElementById('glitchAudio');
+
+document.body.addEventListener('click', ()=>{
+    audio.src="https://cdn.pixabay.com/audio/2022/03/15/audio_2c4b6a74a0.mp3";
+    audio.volume=0.1;
+    audio.play();
+},{once:true});
+
+// ========= SECRET PORTALS =========
+let portals=[];
+function spawnPortal(){
+    const p = document.createElement('div');
+    p.className='portal';
+    p.style.left=Math.random()*window.innerWidth+'px';
+    p.style.top=Math.random()*window.innerHeight+'px';
+    document.body.appendChild(p);
+    p.addEventListener('click',()=>{
+        alert("✨ You discovered a hidden mini-game! Imagine the possibilities here.");
+        // Visual glitch burst
+        for(let i=0;i<colors.length;i+=3){
+            colors[i]=Math.random(); colors[i+1]=Math.random(); colors[i+2]=Math.random();
+        }
+        geometry.attributes.color.needsUpdate=true;
+        p.remove();
+    });
+    portals.push(p);
+}
+setInterval(spawnPortal,10000);
+
+// ========= MOUSE INTERACTION =========
+let mouseX=0, mouseY=0;
+document.addEventListener('mousemove',(e)=>{
+    mouseX=e.clientX/window.innerWidth - 0.5;
+    mouseY=e.clientY/window.innerHeight - 0.5;
+});
+
+// ========= ANIMATE =========
+function animate(){
+    requestAnimationFrame(animate);
+    particles.rotation.y += 0.002 + Math.sin(mouseX)*0.001;
+    particles.rotation.x += 0.002 + Math.sin(mouseY)*0.001;
+
+    // Dynamic color shift
+    let colorsArr = geometry.attributes.color.array;
+    for(let i=0;i<colorsArr.length;i+=3){
+        colorsArr[i] += (Math.random()-0.5)*0.01;
+        colorsArr[i+1] += (Math.random()-0.5)*0.01;
+        colorsArr[i+2] += (Math.random()-0.5)*0.01;
+    }
+    geometry.attributes.color.needsUpdate=true;
+
+    controls.update();
+    renderer.render(scene, camera);
+}
+animate();
+
+// ========= RESIZE =========
+window.addEventListener('resize', ()=>{
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>
